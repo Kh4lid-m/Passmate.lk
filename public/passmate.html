@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free exam preparation resources for Sri Lankan O/L and A/L students in Sinhala, Tamil and English.">
+  <meta name="theme-color" content="#ffffff">
+  <title>PassMate.lk | Free O/L & A/L Exam Preparation</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+<main>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="#home" aria-label="PassMate home"><span class="brand-mark">🎓</span><span>PassMate<span class="brand-blue">.lk</span></span></a>
+      <nav class="desktop-nav" aria-label="Main navigation"><a href="#home" data-nav="0">මුල් පිටුව</a><a href="#ol" data-nav="1">O/L</a><a href="#al" data-nav="2">A/L</a><a href="#features" data-nav="3">Past Papers</a><a href="#features" data-nav="4">පුහුණුව</a></nav>
+      <div class="nav-actions"><form class="site-search" id="site-search" role="search"><input id="site-search-input" type="search" placeholder="Search resources or type admin..." aria-label="Search resources"><button type="submit" aria-label="Search">⌕</button></form><div class="language-switcher" aria-label="Choose language"><button type="button" data-lang="si" aria-pressed="true">සිංහල</button><button type="button" data-lang="ta" aria-pressed="false">தமிழ்</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><a class="button button-primary nav-cta" href="#start" data-i18n="start">ඉගෙනීම ආරම්භ කරන්න</a></div>
+    </div>
+    <div class="mobile-language"><div class="language-switcher"><button type="button" data-lang="si" aria-pressed="true">සිංහල</button><button type="button" data-lang="ta" aria-pressed="false">தமிழ்</button><button type="button" data-lang="en" aria-pressed="false">English</button></div></div>
+  </header>
+
+  <section class="hero" id="home"><div class="hero-glow glow-one"></div><div class="hero-glow glow-two"></div><div class="container hero-grid">
+    <div class="hero-copy"><div class="eyebrow-pill"><span class="green-dot"></span><span data-i18n="badge">සෑම සිසුවෙකුටම නොමිලේ අධ්‍යාපන සහාය</span></div>
+      <h1 data-i18n="title">විභාගයට සූදානම් වෙන්න.\nවිශ්වාසයෙන් ඉදිරියට යන්න.</h1><p class="hero-description" data-i18n="subtitle">O/L සහ A/L සිසුන්ට Past Papers, Online MCQ, පාඩම් සටහන් සහ අධ්‍යයන සැලසුම් — එකම තැනකින්.</p>
+      <div class="hero-buttons"><a class="button button-primary" href="#start"><span data-i18n="start">ඉගෙනීම ආරම්භ කරන්න</span> <span>→</span></a><a class="button button-outline" href="#features" data-i18n="explore">විෂයයන් බලන්න</a></div>
+      <div class="hero-meta"><span>✓ <span data-i18n="free">සම්පූර්ණයෙන්ම නොමිලේ</span></span><span>文 <span>සිංහල · தமிழ் · English</span></span></div>
+    </div>
+    <div class="preview-wrap"><div class="preview-card"><div class="preview-heading"><div><p class="mini-label">PASSMATE LEARNING</p><h2>Your study space</h2></div><span class="free-tag">Free</span></div>
+      <div class="preview-grid"><div class="preview-tile tile-blue"><span>📚</span><b>Past Papers</b><small>Find and practise</small></div><div class="preview-tile tile-green"><span>📋</span><b>Mock Exams</b><small>Test your knowledge</small></div><div class="preview-tile tile-purple"><span>🧠</span><b>Study Help</b><small>Learn step by step</small></div><div class="preview-tile tile-amber"><span>🎯</span><b>Your Goals</b><small>Stay on track</small></div></div>
+      <div class="progress-card"><div class="progress-top"><div><p>A little progress every day</p><strong>You can do this!</strong></div><span class="trophy">🏆</span></div><div class="progress-track"><span></span></div><small class="progress-caption">Illustrative preview</small></div>
+    </div></div>
+  </section>
+
+  <section class="section container" id="start"><div class="section-heading"><p class="section-kicker">CHOOSE YOUR PATH</p><h2>Start with your exam</h2><p>Select your level to find relevant learning resources.</p></div>
+    <div class="exam-grid"><a class="exam-card exam-ol" id="ol" href="#features"><div class="exam-icon">🎓</div><span class="exam-arrow">↗</span><h3>O/L – <span data-i18n="ol">සාමාන්‍ය පෙළ</span></h3><p class="exam-sub" data-i18n="olsub">10 සහ 11 ශ්‍රේණි</p><p class="exam-description">Explore subjects, past papers, model papers and practice questions for your O/L exam.</p></a>
+      <a class="exam-card exam-al" id="al" href="#features"><div class="exam-icon">📖</div><span class="exam-arrow">↗</span><h3>A/L – <span data-i18n="al">උසස් පෙළ</span></h3><p class="exam-sub" data-i18n="alsub">12 සහ 13 ශ්‍රේණි</p><p class="exam-description">Explore streams, subjects, past papers, model papers and exam practice resources.</p></a></div>
+  </section>
+
+  <section class="features-section" id="features"><div class="container"><div class="section-heading section-left"><p class="section-kicker"></p><h2 data-i18n="subjects"></h2><p data-i18n="subline"></p></div><div id="resource-browser" class="resource-browser"><div id="resource-breadcrumb" class="resource-breadcrumb"></div><div id="resource-category-grid" class="resource-category-grid" hidden></div><div id="resource-post-results" class="resource-post-results" hidden></div></div><div class="feature-grid" id="feature-grid" hidden>
+
+  </div></div></section>
+
+  
+
+  <section class="container section" id="community-posts"><div class="section-heading"><p class="section-kicker">LATEST UPDATES</p><h2>Latest Posts</h2><p>New resources and updates from PassMate.</p></div><div class="public-post-grid" id="public-post-grid"><p class="posts-empty">Loading posts...</p></div></section>
+
+  <section class="container section admin-shell" id="admin-panel" hidden aria-live="polite"><div class="admin-heading"><div><p class="section-kicker">PASSMATE CONTROL CENTER</p><h2>Admin Panel</h2><p>Manage learning posts and publish updates for students.</p></div><button class="button button-outline" type="button" id="admin-close">Close panel</button></div>
+    <div class="admin-login-card" id="admin-login-card"><h3>Administrator Login</h3><p>Sign in with the admin account created in Supabase Authentication.</p><form id="admin-login-form" class="admin-form"><label>Email<input type="email" id="admin-email" autocomplete="username" required placeholder="admin@example.com"></label><label>Password<input type="password" id="admin-password" autocomplete="current-password" required placeholder="Your password"></label><button class="button button-primary" type="submit">Sign in to Admin</button><p class="admin-message" id="admin-login-message" role="status"></p></form></div>
+    <div id="admin-dashboard" hidden><div class="admin-toolbar"><div><h3>Posts Management</h3><p id="admin-user-label">Signed in</p></div><button class="button button-outline" type="button" id="admin-signout">Sign out</button></div>
+      <div class="admin-columns"><form id="post-form" class="admin-editor"><h3 id="post-form-title">Create a new post</h3><input type="hidden" id="post-id"><label>Post title<input id="post-title" maxlength="180" required placeholder="e.g. O/L Science Revision Notes"></label><div class="admin-field-row"><label>Exam level<select id="post-level"><option value="all">All students</option><option value="ol">O/L</option><option value="al">A/L</option></select></label><label>Category<select id="post-category"><option>Announcement</option><option>Past Papers</option><option>Online MCQs</option><option>Study Notes</option><option>Study Planner</option><option>Video Lessons</option><option>Progress Reports</option><option>Other</option></select></label></div><div class="admin-field-row"><label>Subject<input id="post-subject" placeholder="e.g. Mathematics"></label><label>Language<select id="post-language"><option value="si">Sinhala</option><option value="ta">Tamil</option><option value="en">English</option></select></label></div><label>Post description / content<textarea id="post-content" rows="6" required placeholder="Write the learning content or announcement..."></textarea></label><label>Upload image (optional)<input type="file" id="post-image-file" accept="image/*"></label><label>Upload MP4 video (optional)<input type="file" id="post-video-file" accept="video/mp4,video/*"></label><label>Website URL (optional)<input type="url" id="post-link" placeholder="https://your-website.com"></label><p class="admin-help">You can upload an image or MP4 video, and optionally add a website URL. Uploaded media will appear in the published post.</p><div class="admin-field-row"><label>Publish status<select id="post-status"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label><label>Display date<input type="date" id="post-date"></label></div><div class="admin-form-actions"><button class="button button-primary" type="submit" id="post-save">Save post</button><button class="button button-outline" type="button" id="post-reset">Clear</button></div><p class="admin-message" id="post-message" role="status"></p></form>
+      <div class="admin-posts"><div class="admin-posts-top"><h3>Existing posts</h3><button class="button button-outline" type="button" id="posts-refresh">Refresh</button></div><div id="admin-post-list" class="admin-post-list"><p>Sign in to load posts.</p></div></div></div>
+    </div>
+  </section>
+
+  <section class="container section"><div class="steps-panel"><div class="steps-inner"><p class="section-kicker">SIMPLE STEPS</p><h2 data-i18n="how">ආරම්භ කිරීම පහසුයි</h2><div class="steps-grid"><div><span>1</span><p data-step="0">ඔබේ විභාගය තෝරන්න</p></div><div><span>2</span><p data-step="1">විෂයය සහ පාඩම තෝරන්න</p></div><div><span>3</span><p data-step="2">පුහුණු වී ඔබේ ප්‍රගතිය බලන්න</p></div></div></div></div></section>
+  <footer class="site-footer"><div class="container footer-inner"><div><a class="footer-brand" href="#home">PassMate<span>.lk</span></a><p data-i18n="footer">සිසුන්ට ඉගෙනීමට, පුහුණු වීමට සහ තමන්ගේ හැකියාව විශ්වාසයෙන් පෙන්වීමට උදව් කරමු.</p></div><div class="footer-right"><p>© <span id="year"></span> PassMate.lk · Made for Sri Lankan students</p><small id="backend-status">Supabase: not configured</small></div></div></footer>
+</main>
+</body></html>
