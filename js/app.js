@@ -85,30 +85,73 @@ document.getElementById('year').textContent=new Date().getFullYear();
   function make(tag, className, text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;}
   function buildPostCard(post){
     const card=make('article','public-post-card');
-    if(post.image_url){const img=make('img');img.src=post.image_url;img.alt=escapeText(post.title);img.loading='lazy';img.onerror=()=>img.remove();card.append(img);}if(post.video_url){const video=make('video','post-video');video.src=post.video_url;video.controls=true;video.preload='metadata';card.append(video);}
+    if(post.image_url){const img=make('img');img.src=post.image_url;img.alt=escapeText(post.title);img.loading='lazy';img.onerror=()=>img.remove();card.append(img);}
     const body=make('div','public-post-body');const meta=make('div','post-meta');
     meta.append(make('span','post-chip',post.category||'Learning Resource'));
     if(post.exam_level && post.exam_level!=='all')meta.append(make('span','post-chip',post.exam_level.toUpperCase()));
     if(post.subject)meta.append(make('span','post-chip',post.subject));
+    if(post.language)meta.append(make('span','post-chip',({si:'Sinhala',ta:'Tamil',en:'English'})[post.language]||post.language));
     body.append(meta,make('h3','',post.title),make('p','',post.content));
-    if(post.resource_url){const a=make('a','post-resource-link','Visit website ↗');a.href=post.resource_url;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}
+    if(post.teacher_name)body.append(make('p','post-teacher',`Teacher: ${post.teacher_name}`));
+    if(post.video_url){
+      const videoUrl=String(post.video_url);
+      if(/\.mp4($|\?)/i.test(videoUrl)){
+        const video=make('video','post-video');video.controls=true;video.preload='metadata';video.src=videoUrl;video.playsInline=true;body.append(video);
+      } else {
+        let embedUrl=null;
+        try{
+          const parsed=new URL(videoUrl);
+          if(parsed.hostname.includes('youtube.com')){const id=parsed.searchParams.get('v');if(id)embedUrl=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;}
+          else if(parsed.hostname==='youtu.be'){embedUrl=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(parsed.pathname.slice(1))}`;}
+          else if(parsed.hostname.includes('vimeo.com')){const id=parsed.pathname.split('/').filter(Boolean).pop();if(id)embedUrl=`https://player.vimeo.com/video/${encodeURIComponent(id)}`;}
+        }catch(_){}
+        if(embedUrl){const frame=make('iframe','post-video-frame');frame.src=embedUrl;frame.title=`${post.title} video lesson`;frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;body.append(frame);}
+        else {const a=make('a','post-resource-link','Watch video ↗');a.href=videoUrl;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}
+      }
+    }
+    if(post.resource_url){const a=make('a','post-resource-link','Open resource ↗');a.href=post.resource_url;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}
     card.append(body);return card;
   }
   function renderPublicPosts(posts){
     // The public learning flow is level first, then category, then published posts.
     if(selectedLevel && selectedCategory){showCategory(selectedCategory);}
     const grid=byId('public-post-grid');if(!grid)return;grid.replaceChildren();
-    const general=posts.filter(post=>!['Past Papers','Online MCQs','Study Notes','Study Planner','Video Lessons','Progress Reports'].includes(post.category));
-    if(!general.length){grid.append(make('p','posts-empty','No announcements or other updates yet.'));return;}
-    general.forEach(post=>grid.append(buildPostCard(post)));
+    if(!posts.length){grid.append(make('p','posts-empty','No published posts yet.'));return;}
+    posts.forEach(post=>grid.append(buildPostCard(post)));
   }
   async function loadPublicPosts(){
     const client=window.passmateSupabase;if(!client)return;
-    const {data,error}=await client.from('posts').select('id,title,content,category,exam_level,subject,language,image_url,video_url,resource_url,display_date,created_at').eq('status','published').order('created_at',{ascending:false});
-    if(error){console.warn('Could not load published posts:',error.message);return;}
-    cachedPosts=data||[];renderPublicPosts(cachedPosts);
+    const {data,error}=await client.from('posts').select('id,title,content,category,exam_level,subject,language,image_url,resource_url,video_url,teacher_name,display_date,created_at').eq('status','published').order('created_at',{ascending:false});
+    if(error){
+      console.error('Could not load published posts:',error);
+      const grid=byId('public-post-grid');
+      if(grid)grid.replaceChildren(make('p','posts-empty','Could not load posts: '+error.message));
+      return;
+    }
+    cachedPosts=data||[];
+    renderPublicPosts(cachedPosts);
   }
-  function resetPostForm(){byId('post-form').reset();byId('post-id').value='';byId('post-form-title').textContent='Create a new post';byId('post-save').textContent='Save post';}
+  function resetPostForm(){
+    byId('post-form').reset();byId('post-id').value='';
+    byId('post-form-title').textContent='Create a new post';byId('post-save').textContent='Save post';
+  }
+  async function uploadPostFile(file, folder){
+    if(!file)return null;
+    const client=window.passmateSupabase;
+    if(!client)throw new Error('Supabase is not connected. Check js/config.js.');
+    const isImage=String(file.type||'').startsWith('image/');
+    const isVideo=String(file.type||'').startsWith('video/');
+    if(folder==='images'&&!isImage)throw new Error('Please select a valid image file.');
+    if(folder==='videos'&&file.type!=='video/mp4')throw new Error('Please select an MP4 video file.');
+    if(folder==='images'&&file.size>10*1024*1024)throw new Error('Image is larger than 10 MB. Please compress it.');
+    if(folder==='videos'&&file.size>100*1024*1024)throw new Error('MP4 file is larger than 100 MB. Please compress it.');
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-');
+    const path=`${folder}/${Date.now()}-${Math.random().toString(36).slice(2,9)}-${safeName}`;
+    const {error}=await client.storage.from('post-images').upload(path,file,{upsert:false,contentType:file.type||undefined});
+    if(error)throw new Error(`Supabase Storage upload failed: ${error.message}`);
+    const {data}=client.storage.from('post-images').getPublicUrl(path);
+    return data.publicUrl;
+  }
   function setPostMessage(message,good=false){const el=byId('post-message');el.textContent=message;el.style.color=good?'#047857':'#b45309';}
   async function loadAdminPosts(){
     const client=window.passmateSupabase;const list=byId('admin-post-list');list.replaceChildren(make('p','','Loading posts...'));
@@ -116,12 +159,13 @@ document.getElementById('year').textContent=new Date().getFullYear();
     if(error){list.replaceChildren(make('p','admin-message','Could not load posts: '+error.message));return;}
     list.replaceChildren();
     if(!data?.length){list.append(make('p','','No posts yet. Create your first post using the form.'));return;}
+    cachedPosts=data;
     data.forEach(post=>{
       const item=make('div','admin-post-item');item.append(make('strong','',post.title));
       item.append(make('small','',`${post.category} · ${(post.exam_level||'all').toUpperCase()} · ${post.status}`));
       const actions=make('div','admin-post-actions');
       const edit=make('button','','Edit');edit.type='button';edit.addEventListener('click',()=>{
-        byId('post-id').value=post.id;byId('post-title').value=post.title||'';byId('post-level').value=post.exam_level||'all';byId('post-category').value=post.category||'Other';byId('post-subject').value=post.subject||'';byId('post-language').value=post.language||'si';byId('post-content').value=post.content||'';byId('post-link').value=post.resource_url||'';byId('post-image-file').value='';byId('post-video-file').value='';byId('post-status').value=post.status||'draft';byId('post-date').value=post.display_date||'';byId('post-form-title').textContent='Edit post';byId('post-save').textContent='Update post';byId('post-form').scrollIntoView({behavior:'smooth',block:'start'});
+        byId('post-id').value=post.id;byId('post-title').value=post.title||'';byId('post-level').value=post.exam_level||'all';byId('post-category').value=post.category||'Other';byId('post-subject').value=post.subject||'';byId('post-language').value=post.language||'si';byId('post-content').value=post.content||'';byId('post-teacher').value=post.teacher_name||'';byId('post-image').value=post.image_url||'';byId('post-video').value=post.video_url||'';byId('post-link').value=post.resource_url||'';byId('post-image-file').value='';byId('post-video-file').value='';byId('post-status').value=post.status||'draft';byId('post-date').value=post.display_date||'';byId('post-form-title').textContent='Edit post';byId('post-save').textContent='Update post';byId('post-form').scrollIntoView({behavior:'smooth',block:'start'});
       });
       const del=make('button','','Delete');del.type='button';del.addEventListener('click',async()=>{if(!confirm(`Delete "${post.title}"?`))return;const {error}=await client.from('posts').delete().eq('id',post.id);if(error){setPostMessage('Delete failed: '+error.message);return;}setPostMessage('Post deleted.',true);await loadAdminPosts();await loadPublicPosts();});
       actions.append(edit,del);item.append(actions);list.append(item);
@@ -140,44 +184,44 @@ document.getElementById('year').textContent=new Date().getFullYear();
     adminUser=data.user;byId('admin-login-card').hidden=true;byId('admin-dashboard').hidden=false;byId('admin-user-label').textContent=`Signed in as ${profile.full_name||data.user.email}`;msg.textContent='';await loadAdminPosts();
   });
   byId('post-form')?.addEventListener('submit',async event=>{
-    event.preventDefault();const client=window.passmateSupabase;if(!adminUser||!client){setPostMessage('Please sign in as an administrator first.');return;}
+    event.preventDefault();
+    const client=window.passmateSupabase;
+    if(!adminUser||!client){setPostMessage('Please sign in as an administrator first.');return;}
     const id=byId('post-id').value;
-    const payload={title:byId('post-title').value.trim(),exam_level:byId('post-level').value,category:byId('post-category').value,subject:byId('post-subject').value.trim()||null,language:byId('post-language').value,content:byId('post-content').value.trim(),resource_url:byId('post-link').value.trim()||null,status:byId('post-status').value,display_date:byId('post-date').value||null,author_id:adminUser.id};
-    if(!payload.title||!payload.content){setPostMessage('Please enter a title and post content.');return;}
-    const imageFile=byId('post-image-file').files[0];const videoFile=byId('post-video-file').files[0];
-    if(videoFile&&videoFile.type!=='video/mp4'){setPostMessage('Please choose an MP4 video file.');return;}
-    if(videoFile&&videoFile.size>100*1024*1024){setPostMessage('Video size must be 100 MB or less.');return;}
-    byId('post-save').disabled=true;setPostMessage(imageFile&&videoFile?'Uploading image and MP4 video...':imageFile?'Uploading image...':videoFile?'Uploading MP4 video...':'Saving post...');
-    try {
-      // Upload image and video independently so a post can contain both.
-      if(imageFile){
-        setPostMessage('Uploading image...');
-        const safeName=imageFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-        const path=`posts/${adminUser.id}/${Date.now()}-image-${safeName}`;
-        const {error:uploadError}=await client.storage.from('post-images').upload(path,imageFile,{upsert:false,contentType:imageFile.type||undefined});
-        if(uploadError)throw uploadError;
-        const {data:publicData}=client.storage.from('post-images').getPublicUrl(path);
-        payload.image_url=publicData.publicUrl;
-      }
-      if(videoFile){
-        setPostMessage('Uploading MP4 video...');
-        const safeName=videoFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-        const path=`posts/${adminUser.id}/${Date.now()}-video-${safeName}`;
-        const {error:uploadError}=await client.storage.from('post-images').upload(path,videoFile,{upsert:false,contentType:'video/mp4'});
-        if(uploadError)throw uploadError;
-        const {data:publicData}=client.storage.from('post-images').getPublicUrl(path);
-        payload.video_url=publicData.publicUrl;
-      }
-      setPostMessage('Saving post details...');
+    const existing=id?cachedPosts.find(post=>post.id===id):null;
+    const imageFile=byId('post-image-file').files[0];
+    const videoFile=byId('post-video-file').files[0];
+    byId('post-save').disabled=true;setPostMessage('Uploading files and saving post...');
+    try{
+      let imageUrl=byId('post-image').value.trim()||existing?.image_url||null;
+      let videoUrl=byId('post-video').value.trim()||existing?.video_url||null;
+      if(imageFile)imageUrl=await uploadPostFile(imageFile,'images');
+      if(videoFile)videoUrl=await uploadPostFile(videoFile,'videos');
+      const payload={
+        title:byId('post-title').value.trim(),
+        exam_level:byId('post-level').value,
+        category:byId('post-category').value,
+        subject:byId('post-subject').value.trim()||null,
+        language:byId('post-language').value,
+        content:byId('post-content').value.trim(),
+        teacher_name:byId('post-teacher').value.trim()||null,
+        image_url:imageUrl,
+        video_url:videoUrl,
+        resource_url:byId('post-link').value.trim()||null,
+        status:byId('post-status').value,
+        display_date:byId('post-date').value||null,
+        author_id:adminUser.id
+      };
+      if(!payload.title||!payload.content)throw new Error('Please enter a title and post content.');
       const result=id?await client.from('posts').update(payload).eq('id',id):await client.from('posts').insert(payload);
+      if(result.error)throw result.error;
+      setPostMessage(id?'Post updated successfully. Public posts have been refreshed.':'Post saved successfully. Public posts have been refreshed.',true);
+      resetPostForm();await loadAdminPosts();await loadPublicPosts();
+    }catch(error){
+      setPostMessage('Save failed: '+(error.message||String(error)));
+    }finally{
       byId('post-save').disabled=false;
-      if(result.error){setPostMessage('Save failed: '+result.error.message);return;}
-      setPostMessage(id?'Post updated successfully.':'Post saved successfully.',true);resetPostForm();await loadAdminPosts();await loadPublicPosts();
-    } catch(error) {byId('post-save').disabled=false;setPostMessage('Upload/save failed: '+(error?.message||'Unknown error'));}
-    return;
-    byId('post-save').disabled=false;
-    if(result.error){setPostMessage('Save failed: '+result.error.message);return;}
-    setPostMessage(id?'Post updated successfully.':'Post saved successfully.',true);resetPostForm();await loadAdminPosts();await loadPublicPosts();
+    }
   });
   byId('post-reset')?.addEventListener('click',()=>{resetPostForm();setPostMessage('');});
   byId('posts-refresh')?.addEventListener('click',loadAdminPosts);
